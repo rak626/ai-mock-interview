@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useInterviewSession } from "~/hooks";
 import { Button, Spinner } from "~/components/ui";
@@ -36,6 +36,8 @@ export default function InterviewSessionPage({ params }: InterviewSessionPagePro
 }
 
 function InterviewSessionContent({ interviewId }: { interviewId: string }) {
+  const hasEnteredFullscreen = useRef(false);
+  
   const {
     interview,
     chatMessages,
@@ -52,6 +54,7 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
     isComplete,
     error,
     containerRef,
+    isFullscreen,
     sendMessage,
     submitCode,
     startInterview,
@@ -59,7 +62,6 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
     setShowExitWarning,
     setSelectedLanguage,
     setCode,
-    enterFullscreen,
   } = useInterviewSession({ interviewId });
 
   useEffect(() => {
@@ -68,9 +70,10 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
       isReady, 
       isWaiting, 
       questionsCount: questions?.length,
-      interviewStatus: interview?.status 
+      interviewStatus: interview?.status,
+      isFullscreen 
     });
-  }, [isLoading, isReady, isWaiting, questions, interview]);
+  }, [isLoading, isReady, isWaiting, questions, interview, isFullscreen]);
 
   if (isWaiting && interview) {
     return (
@@ -78,14 +81,13 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
         interview={interview}
         scheduledAt={interview.scheduled_at ? new Date(interview.scheduled_at) : null}
         onStartNow={startInterview}
-        onEnterFullscreen={enterFullscreen}
       />
     );
   }
 
   if (isLoading || !isReady) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-900 text-white">
+      <div className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center bg-slate-900 text-white">
         <div className="text-center">
           <div className="mb-4 flex justify-center">
             <Spinner size="lg" />
@@ -139,10 +141,21 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
     );
   }
 
+  const handleFirstInteraction = () => {
+    if (!hasEnteredFullscreen.current) {
+      hasEnteredFullscreen.current = true;
+      console.log('[Fullscreen] Attempting browser fullscreen...');
+      containerRef.current?.requestFullscreen?.()
+        .then(() => console.log('[Fullscreen] Browser fullscreen succeeded'))
+        .catch((err) => console.log('[Fullscreen] Browser fullscreen blocked:', err.message));
+    }
+  };
+
   return (
     <div 
       ref={containerRef as React.RefObject<HTMLDivElement>} 
-      className="flex flex-col h-screen bg-slate-900 text-white"
+      className={`flex flex-col bg-slate-900 text-white ${isFullscreen ? 'fixed inset-0 z-[9999] h-screen w-screen' : 'h-screen'}`}
+      onClick={handleFirstInteraction}
     >
       <InterviewHeader
         interview={interview}

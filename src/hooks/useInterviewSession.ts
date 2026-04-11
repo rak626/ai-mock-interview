@@ -188,31 +188,9 @@ Once you've explained your approach, I'll let you know when to start coding.`;
       }
     };
     
-    const enterFullscreen = () => {
-      if (!hasEnteredFullscreen.current && interview?.status === 'in_progress') {
-        hasEnteredFullscreen.current = true;
-        console.log('[Fullscreen] Entering fullscreen...');
-        containerRef.current?.requestFullscreen?.()
-          .then(() => console.log('[Fullscreen] Success'))
-          .catch((err) => console.log('[Fullscreen] Blocked:', err.message));
-      }
-    };
-    
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
-        enterFullscreen();
-      }
-    };
-    
     window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('click', handleClick);
-    
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('click', handleClick);
-    };
-  }, [interviewId, interview?.status]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [interviewId]);
 
   const handleStartInterview = useCallback(async () => {
     setIsWaiting(false);
