@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "~/server/auth";
-import { api } from "~/lib/api";
+import { db } from "~/server/db";
+import { users } from "~/server/db/schema";
+import { eq } from "drizzle-orm";
 
 export default async function Profile() {
   const session = await auth();
@@ -11,7 +13,27 @@ export default async function Profile() {
     redirect("/signin");
   }
 
-  const profile = await api.auth.getProfile();
+  const [user] = await db
+    .select({
+      name: users.name,
+      email: users.email,
+      emailVerified: users.email_verified,
+      role: users.role,
+    })
+    .from(users)
+    .where(eq(users.id, session.user.id))
+    .limit(1);
+
+  if (!user) {
+    redirect("/signin");
+  }
+
+  const profile = {
+    name: user.name,
+    email: user.email,
+    email_verified: user.emailVerified,
+    role: user.role ?? "candidate",
+  };
 
   return (
     <div className="min-h-screen bg-slate-900 text-white">

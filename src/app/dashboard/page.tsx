@@ -13,7 +13,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (status === "authenticated") {
       api.interview.getAll()
-        .then(setInterviews)
+        .then((data) => setInterviews(Array.isArray(data) ? data as unknown[] : []))
         .catch(console.error)
         .finally(() => setIsLoading(false));
 

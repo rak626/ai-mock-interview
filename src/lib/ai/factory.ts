@@ -14,6 +14,7 @@ export function getAIProvider(): AIProvider {
   }
 
   const providerType = (env.AI_PROVIDER as AIProviderType) || "anthropic";
+  console.log(`[AI] Initializing provider: ${providerType}`);
 
   switch (providerType) {
     case "anthropic":
@@ -35,9 +36,14 @@ export function getAIProvider(): AIProvider {
       throw new Error(`Unknown AI provider: ${providerType}. Use one of: anthropic, openai, ollama, google, groq`);
   }
 
+  console.log(`[AI] Provider initialized successfully: ${providerType}`);
   return cachedProvider;
 }
 
 export function getProviderName(): string {
   return (env.AI_PROVIDER as AIProviderType) || "anthropic";
+}
+
+export function clearCachedProvider(): void {
+  cachedProvider = null;
 }

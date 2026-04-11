@@ -30,9 +30,9 @@ export default function CreateInterview() {
     setIsPending(true);
     
     try {
-      let scheduled_at: string | undefined;
+      let scheduled_at: Date | undefined;
       if (scheduleType === "later" && scheduledDate && scheduledTime) {
-        scheduled_at = new Date(`${scheduledDate}T${scheduledTime}`).toISOString();
+        scheduled_at = new Date(`${scheduledDate}T${scheduledTime}`);
       }
 
       const result = await api.interview.create({
@@ -42,8 +42,10 @@ export default function CreateInterview() {
         scheduled_at,
       });
 
-      if (result?.id) {
-        router.push(`/interview/${result.id}`);
+      if (result && typeof result === 'object' && 'id' in result) {
+        router.push(`/interview/${(result as { id: string }).id}`);
+      } else {
+        console.error('[Create] Invalid response structure:', result);
       }
     } catch (error) {
       console.error("Failed to create interview:", error);

@@ -3,30 +3,23 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { api } from "~/lib/api";
+import type { PublicUser } from "~/types";
 
 export default function AdminDashboard() {
-  const [users, setUsers] = useState<Array<{
-    id: string;
-    name: string | null;
-    email: string;
-    role: string;
-    email_verified: Date | string | null;
-    created_at: Date | string;
-  }>>([]);
-  const [stats, setStats] = useState({ totalUsers: 0, candidates: 0, admins: 0, verifiedEmails: 0 });
+  const [users, setUsers] = useState<PublicUser[]>([]);
+  const [stats, setStats] = useState({ totalUsers: 0, candidates: 0, admins: 0 });
   const [activeTab, setActiveTab] = useState<"users" | "questions">("users");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const usersData = await api.auth.getAllUsers();
-        setUsers(usersData as typeof users);
+        const usersData = await api.auth.getUsers();
+        setUsers(usersData);
         setStats({
-          totalUsers: (usersData as unknown[]).length,
-          candidates: (usersData as unknown[]).filter((u: unknown) => (u as { role: string }).role === "candidate").length,
-          admins: (usersData as unknown[]).filter((u: unknown) => (u as { role: string }).role === "admin" || (u as { role: string }).role === "super_admin").length,
-          verifiedEmails: (usersData as unknown[]).filter((u: unknown) => (u as { email_verified: string | null }).email_verified).length,
+          totalUsers: usersData.length,
+          candidates: usersData.filter(u => u.role === "candidate").length,
+          admins: usersData.filter(u => u.role === "admin" || u.role === "super_admin").length,
         });
       } catch (err) {
         console.error("Failed to fetch users:", err);
@@ -40,7 +33,7 @@ export default function AdminDashboard() {
 
   const handleRoleChange = async (userId: string, newRole: "candidate" | "admin") => {
     try {
-      await api.auth.updateUserRole(userId, newRole);
+      await api.auth.updateUser(userId, { role: newRole });
       setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
     } catch (err) {
       console.error("Failed to update role:", err);
@@ -97,10 +90,6 @@ export default function AdminDashboard() {
             <h3 className="text-sm text-slate-400">Admins</h3>
             <p className="text-3xl font-bold text-yellow-400">{stats.admins}</p>
           </div>
-          <div className="rounded-lg bg-slate-800 p-6">
-            <h3 className="text-sm text-slate-400">Verified Emails</h3>
-            <p className="text-3xl font-bold text-purple-400">{stats.verifiedEmails}</p>
-          </div>
         </div>
 
         <div className="mb-6 flex gap-4">
@@ -130,7 +119,6 @@ export default function AdminDashboard() {
                   <th className="p-4 text-left text-sm font-semibold">Name</th>
                   <th className="p-4 text-left text-sm font-semibold">Email</th>
                   <th className="p-4 text-left text-sm font-semibold">Role</th>
-                  <th className="p-4 text-left text-sm font-semibold">Verified</th>
                   <th className="p-4 text-left text-sm font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -146,13 +134,6 @@ export default function AdminDashboard() {
                       }`}>
                         {user.role}
                       </span>
-                    </td>
-                    <td className="p-4">
-                      {user.email_verified ? (
-                        <span className="text-green-400">✓</span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
                     </td>
                     <td className="p-4">
                       <div className="flex gap-2">

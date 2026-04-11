@@ -25,24 +25,16 @@ export async function sendEmail({ to, subject, html }: EmailOptions): Promise<bo
     const resend = getResendClient();
     const from = env.FROM_EMAIL || "onboarding@resend.dev";
 
-    console.log("[Email] Sending to:", to);
-    console.log("[Email] From:", from);
-    console.log("[Email] Subject:", subject);
-
-    const result = await resend.emails.send({
+    await resend.emails.send({
       from,
       to,
       subject,
       html,
     });
 
-    console.log("[Email] Resend response:", result);
     return true;
   } catch (error) {
     console.error("[Email] Failed to send email:", error);
-    if (error instanceof Error) {
-      console.error("[Email] Error message:", error.message);
-    }
     return false;
   }
 }
