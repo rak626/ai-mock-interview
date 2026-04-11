@@ -173,13 +173,6 @@ Once you've explained your approach, I'll let you know when to start coding.`;
   }, [exitWarningCount]);
 
   useEffect(() => {
-    if (interview?.status === 'in_progress' && !hasEnteredFullscreen.current) {
-      hasEnteredFullscreen.current = true;
-      containerRef.current?.requestFullscreen?.().catch(() => {});
-    }
-  }, [interview?.status]);
-
-  useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
     };
@@ -195,10 +188,20 @@ Once you've explained your approach, I'll let you know when to start coding.`;
       }
     };
     
-    const handleClick = () => {
+    const enterFullscreen = () => {
       if (!hasEnteredFullscreen.current && interview?.status === 'in_progress') {
         hasEnteredFullscreen.current = true;
-        containerRef.current?.requestFullscreen?.().catch(() => {});
+        console.log('[Fullscreen] Entering fullscreen...');
+        containerRef.current?.requestFullscreen?.()
+          .then(() => console.log('[Fullscreen] Success'))
+          .catch((err) => console.log('[Fullscreen] Blocked:', err.message));
+      }
+    };
+    
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        enterFullscreen();
       }
     };
     
