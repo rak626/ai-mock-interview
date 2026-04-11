@@ -86,6 +86,25 @@ export default function Dashboard() {
           </div>
         </div>
 
+        <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="rounded-lg bg-slate-800 p-6">
+            <h4 className="font-semibold">Total Interviews</h4>
+            <p className="text-3xl font-bold text-blue-400">{interviews?.length || 0}</p>
+          </div>
+          <div className="rounded-lg bg-slate-800 p-6">
+            <h4 className="font-semibold">Completed</h4>
+            <p className="text-3xl font-bold text-green-400">
+              {interviews?.filter((i: unknown) => (i as { status: string }).status === "completed").length || 0}
+            </p>
+          </div>
+          <div className="rounded-lg bg-slate-800 p-6">
+            <h4 className="font-semibold">Scheduled</h4>
+            <p className="text-3xl font-bold text-yellow-400">
+              {interviews?.filter((i: unknown) => (i as { status: string }).status === "scheduled").length || 0}
+            </p>
+          </div>
+        </div>
+
         <div className="rounded-lg bg-slate-800 p-6">
           <h3 className="mb-4 text-xl font-bold">Your Interviews</h3>
           
@@ -113,62 +132,17 @@ export default function Dashboard() {
                     </p>
                   </div>
                   
-                  <div className="flex items-center gap-3">
-                    <span className={`rounded px-2 py-1 text-xs font-medium ${
-                      (interview as { status: string }).status === "completed" ? "bg-green-600" :
-                      (interview as { status: string }).status === "in_progress" ? "bg-blue-600" :
-                      (interview as { status: string }).status === "scheduled" ? "bg-yellow-600" : "bg-slate-600"
-                    }`}>
-                      {(interview as { status: string }).status}
-                    </span>
-                    
-                    {(interview as { status: string }).status === "scheduled" && (
-                      <Link 
-                        href={`/interview/${(interview as { id: string }).id}`}
-                        className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold hover:bg-green-700"
-                      >
-                        Start
-                      </Link>
-                    )}
-                    
-                    {(interview as { status: string }).status === "in_progress" && (
-                      <Link 
-                        href={`/interview/${(interview as { id: string }).id}`}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-700"
-                      >
-                        Continue
-                      </Link>
-                    )}
-                    
-                    {(interview as { status: string }).status === "completed" && (
-                      <span className="text-sm text-slate-400">
-                        Completed {(interview as { duration: number | null }).duration ? `${Math.floor(((interview as { duration: number }).duration) / 60)}m` : ''}
-                      </span>
-                    )}
-                  </div>
+                  <span className={`rounded px-2 py-1 text-xs font-medium ${
+                    (interview as { status: string }).status === "completed" ? "bg-green-600" :
+                    (interview as { status: string }).status === "in_progress" ? "bg-blue-600" :
+                    (interview as { status: string }).status === "scheduled" ? "bg-yellow-600" : "bg-slate-600"
+                  }`}>
+                    {(interview as { status: string }).status}
+                  </span>
                 </div>
               ))}
             </div>
           )}
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-lg bg-slate-800 p-6">
-            <h4 className="font-semibold">Total Interviews</h4>
-            <p className="text-3xl font-bold text-blue-400">{interviews?.length || 0}</p>
-          </div>
-          <div className="rounded-lg bg-slate-800 p-6">
-            <h4 className="font-semibold">Completed</h4>
-            <p className="text-3xl font-bold text-green-400">
-              {interviews?.filter((i: unknown) => (i as { status: string }).status === "completed").length || 0}
-            </p>
-          </div>
-          <div className="rounded-lg bg-slate-800 p-6">
-            <h4 className="font-semibold">Scheduled</h4>
-            <p className="text-3xl font-bold text-yellow-400">
-              {interviews?.filter((i: unknown) => (i as { status: string }).status === "scheduled").length || 0}
-            </p>
-          </div>
         </div>
       </main>
     </div>
