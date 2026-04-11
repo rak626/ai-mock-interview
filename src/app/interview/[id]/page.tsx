@@ -59,6 +59,7 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
     setShowExitWarning,
     setSelectedLanguage,
     setCode,
+    enterFullscreen,
   } = useInterviewSession({ interviewId });
 
   useEffect(() => {
@@ -77,6 +78,7 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
         interview={interview}
         scheduledAt={interview.scheduled_at ? new Date(interview.scheduled_at) : null}
         onStartNow={startInterview}
+        onEnterFullscreen={enterFullscreen}
       />
     );
   }

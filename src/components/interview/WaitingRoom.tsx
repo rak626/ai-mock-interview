@@ -11,9 +11,10 @@ export interface WaitingRoomProps {
   };
   scheduledAt: Date | null;
   onStartNow: () => void;
+  onEnterFullscreen?: () => void;
 }
 
-export function WaitingRoom({ interview, scheduledAt, onStartNow }: WaitingRoomProps) {
+export function WaitingRoom({ interview, scheduledAt, onStartNow, onEnterFullscreen }: WaitingRoomProps) {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
 
@@ -41,6 +42,11 @@ export function WaitingRoom({ interview, scheduledAt, onStartNow }: WaitingRoomP
     return () => clearInterval(interval);
   }, [scheduledAt, onStartNow]);
 
+  const handleStart = () => {
+    onEnterFullscreen?.();
+    onStartNow();
+  };
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -63,7 +69,7 @@ export function WaitingRoom({ interview, scheduledAt, onStartNow }: WaitingRoomP
           </>
         )}
         <Button
-          onClick={onStartNow}
+          onClick={handleStart}
           variant="success"
           size="lg"
         >
