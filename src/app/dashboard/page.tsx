@@ -3,20 +3,21 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { api } from "~/trpc/react";
+import { api } from "~/lib/api";
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
-  const { data: interviews, isLoading } = api.interview.getAll.useQuery(undefined, {
-    enabled: status === "authenticated",
-  });
-
-  // Warmup Ollama when session is authenticated
-  const warmupMutation = api.ai.warmup.useMutation();
+  const [interviews, setInterviews] = useState<unknown[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (status === "authenticated") {
-      warmupMutation.mutate();
+      api.interview.getAll()
+        .then(setInterviews)
+        .catch(console.error)
+        .finally(() => setIsLoading(false));
+
+      api.ai.warmup().catch(console.error);
     }
   }, [status]);
 
@@ -100,48 +101,48 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {interviews.map((interview) => (
+              {interviews.map((interview: unknown) => (
                 <div 
-                  key={interview.id} 
+                  key={(interview as { id: string }).id} 
                   className="flex items-center justify-between rounded-lg bg-slate-700 p-4"
                 >
                   <div className="flex-1">
-                    <p className="font-semibold">{interview.company} - {interview.role}</p>
+                    <p className="font-semibold">{(interview as { company: string }).company} - {(interview as { role: string }).role}</p>
                     <p className="text-sm text-slate-400">
-                      Round {interview.round} • {interview.status} • {interview.scheduledAt ? new Date(interview.scheduledAt).toLocaleDateString() : 'N/A'}
+                      Round {(interview as { round: number }).round} • {(interview as { status: string }).status} • {(interview as { scheduledAt: string | null }).scheduledAt ? new Date((interview as { scheduledAt: string }).scheduledAt).toLocaleDateString() : 'N/A'}
                     </p>
                   </div>
                   
                   <div className="flex items-center gap-3">
                     <span className={`rounded px-2 py-1 text-xs font-medium ${
-                      interview.status === "completed" ? "bg-green-600" :
-                      interview.status === "in_progress" ? "bg-blue-600" :
-                      interview.status === "scheduled" ? "bg-yellow-600" : "bg-slate-600"
+                      (interview as { status: string }).status === "completed" ? "bg-green-600" :
+                      (interview as { status: string }).status === "in_progress" ? "bg-blue-600" :
+                      (interview as { status: string }).status === "scheduled" ? "bg-yellow-600" : "bg-slate-600"
                     }`}>
-                      {interview.status}
+                      {(interview as { status: string }).status}
                     </span>
                     
-                    {interview.status === "scheduled" && (
+                    {(interview as { status: string }).status === "scheduled" && (
                       <Link 
-                        href={`/interview/${interview.id}`}
+                        href={`/interview/${(interview as { id: string }).id}`}
                         className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold hover:bg-green-700"
                       >
                         Start
                       </Link>
                     )}
                     
-                    {interview.status === "in_progress" && (
+                    {(interview as { status: string }).status === "in_progress" && (
                       <Link 
-                        href={`/interview/${interview.id}`}
+                        href={`/interview/${(interview as { id: string }).id}`}
                         className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-700"
                       >
                         Continue
                       </Link>
                     )}
                     
-                    {interview.status === "completed" && (
+                    {(interview as { status: string }).status === "completed" && (
                       <span className="text-sm text-slate-400">
-                        Completed {interview.duration ? `${Math.floor(interview.duration / 60)}m` : ''}
+                        Completed {(interview as { duration: number | null }).duration ? `${Math.floor(((interview as { duration: number }).duration) / 60)}m` : ''}
                       </span>
                     )}
                   </div>
@@ -159,13 +160,13 @@ export default function Dashboard() {
           <div className="rounded-lg bg-slate-800 p-6">
             <h4 className="font-semibold">Completed</h4>
             <p className="text-3xl font-bold text-green-400">
-              {interviews?.filter(i => i.status === "completed").length || 0}
+              {interviews?.filter((i: unknown) => (i as { status: string }).status === "completed").length || 0}
             </p>
           </div>
           <div className="rounded-lg bg-slate-800 p-6">
             <h4 className="font-semibold">Scheduled</h4>
             <p className="text-3xl font-bold text-yellow-400">
-              {interviews?.filter(i => i.status === "scheduled").length || 0}
+              {interviews?.filter((i: unknown) => (i as { status: string }).status === "scheduled").length || 0}
             </p>
           </div>
         </div>

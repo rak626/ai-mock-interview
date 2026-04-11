@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { api } from "~/trpc/react";
+import { api } from "~/lib/api";
 
 export default function SignUp() {
   const router = useRouter();
@@ -13,17 +13,9 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [isPending, setIsPending] = useState(false);
 
-  const registerMutation = api.auth.register.useMutation({
-    onSuccess: (data) => {
-      setSuccess(true);
-    },
-    onError: (error) => {
-      setError(error.message);
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
@@ -37,7 +29,15 @@ export default function SignUp() {
       return;
     }
 
-    registerMutation.mutate({ name, email, password });
+    setIsPending(true);
+    try {
+      await api.auth.register({ name, email, password });
+      setSuccess(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create account");
+    } finally {
+      setIsPending(false);
+    }
   };
 
   if (success) {
@@ -135,10 +135,10 @@ export default function SignUp() {
 
             <button
               type="submit"
-              disabled={registerMutation.isPending}
+              disabled={isPending}
               className="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
             >
-              {registerMutation.isPending ? "Creating Account..." : "Create Account"}
+              {isPending ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 

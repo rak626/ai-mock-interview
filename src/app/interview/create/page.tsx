@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { api } from "~/trpc/react";
+import { api } from "~/lib/api";
 
 const roles = [
   "SDE I", 
@@ -23,29 +23,33 @@ export default function CreateInterview() {
   const [scheduleType, setScheduleType] = useState<"now" | "later">("now");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
+  const [isPending, setIsPending] = useState(false);
 
-  const createInterview = api.interview.create.useMutation({
-    onSuccess: (data) => {
-      if (data?.id) {
-        router.push(`/interview/${data.id}`);
-      }
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsPending(true);
     
-    let scheduledAt: Date | undefined;
-    if (scheduleType === "later" && scheduledDate && scheduledTime) {
-      scheduledAt = new Date(`${scheduledDate}T${scheduledTime}`);
-    }
+    try {
+      let scheduled_at: string | undefined;
+      if (scheduleType === "later" && scheduledDate && scheduledTime) {
+        scheduled_at = new Date(`${scheduledDate}T${scheduledTime}`).toISOString();
+      }
 
-    createInterview.mutate({
-      company,
-      role,
-      round,
-      scheduledAt,
-    });
+      const result = await api.interview.create({
+        company,
+        role,
+        round,
+        scheduled_at,
+      });
+
+      if (result?.id) {
+        router.push(`/interview/${result.id}`);
+      }
+    } catch (error) {
+      console.error("Failed to create interview:", error);
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -167,10 +171,10 @@ export default function CreateInterview() {
             </Link>
             <button
               type="submit"
-              disabled={createInterview.isPending}
+              disabled={isPending}
               className="flex-1 rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
             >
-              {createInterview.isPending ? "Creating..." : "Create Interview"}
+              {isPending ? "Creating..." : "Create Interview"}
             </button>
           </div>
         </form>
