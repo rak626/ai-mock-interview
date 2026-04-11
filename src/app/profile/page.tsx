@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "~/server/auth";
-import { api, HydrateClient } from "~/trpc/server";
+import { api } from "~/lib/api";
 
 export default async function Profile() {
   const session = await auth();
@@ -54,7 +54,7 @@ export default async function Profile() {
               <div className="flex justify-between">
                 <span className="text-slate-400">Email Verified</span>
                 <span>
-                  {profile.emailVerified ? (
+                  {profile.email_verified ? (
                     <span className="text-green-400">✓ Verified</span>
                   ) : (
                     <span className="text-yellow-400">Not verified</span>

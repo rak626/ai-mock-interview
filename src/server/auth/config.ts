@@ -45,11 +45,11 @@ export const authConfig = {
           return null;
         }
 
-        if (user.passwordHash === null || user.passwordHash === undefined) {
+        if (user.password_hash === null || user.password_hash === undefined) {
           return null;
         }
 
-        const isValid = await bcrypt.compare(password, user.passwordHash);
+        const isValid = await bcrypt.compare(password, user.password_hash);
 
         if (!isValid) {
           return null;
@@ -66,10 +66,10 @@ export const authConfig = {
     }),
   ],
   adapter: DrizzleAdapter(db, {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
+    usersTable: users as any,
+    accountsTable: accounts as any,
+    sessionsTable: sessions as any,
+    verificationTokensTable: verificationTokens as any,
   }),
   callbacks: {
     session: ({ session, token }) => ({

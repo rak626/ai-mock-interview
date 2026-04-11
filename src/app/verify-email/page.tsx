@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "~/trpc/react";
+import { api } from "~/lib/api";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -11,20 +11,17 @@ function VerifyEmailContent() {
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
 
-  const verifyMutation = api.auth.verifyEmail.useMutation({
-    onSuccess: () => {
-      setStatus("success");
-      setMessage("Your email has been verified! You can now sign in.");
-    },
-    onError: (error) => {
-      setStatus("error");
-      setMessage(error.message);
-    },
-  });
-
   useEffect(() => {
     if (token) {
-      verifyMutation.mutate({ token });
+      api.auth.verifyEmail(token)
+        .then(() => {
+          setStatus("success");
+          setMessage("Your email has been verified! You can now sign in.");
+        })
+        .catch((err) => {
+          setStatus("error");
+          setMessage(err.message);
+        });
     } else {
       setStatus("error");
       setMessage("Invalid verification link");

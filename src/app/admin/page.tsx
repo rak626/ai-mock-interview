@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { api } from "~/trpc/react";
+import { api } from "~/lib/api";
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState<Array<{
@@ -10,48 +10,61 @@ export default function AdminDashboard() {
     name: string | null;
     email: string;
     role: string;
-    emailVerified: Date | string | null;
-    createdAt: Date | string;
+    email_verified: Date | string | null;
+    created_at: Date | string;
   }>>([]);
   const [stats, setStats] = useState({ totalUsers: 0, candidates: 0, admins: 0, verifiedEmails: 0 });
   const [activeTab, setActiveTab] = useState<"users" | "questions">("users");
+  const [isLoading, setIsLoading] = useState(true);
 
-  const { data: usersData } = api.auth.getAllUsers.useQuery();
-  const { data: statsData } = api.auth.getStats.useQuery();
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const usersData = await api.auth.getAllUsers();
+        setUsers(usersData as typeof users);
+        setStats({
+          totalUsers: (usersData as unknown[]).length,
+          candidates: (usersData as unknown[]).filter((u: unknown) => (u as { role: string }).role === "candidate").length,
+          admins: (usersData as unknown[]).filter((u: unknown) => (u as { role: string }).role === "admin" || (u as { role: string }).role === "super_admin").length,
+          verifiedEmails: (usersData as unknown[]).filter((u: unknown) => (u as { email_verified: string | null }).email_verified).length,
+        });
+      } catch (err) {
+        console.error("Failed to fetch users:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  // Update state when data arrives
-  if (usersData && users.length === 0) {
-    setUsers(usersData as typeof users);
-  }
-  if (statsData && stats.totalUsers === 0) {
-    setStats(statsData);
-  }
+    fetchData();
+  }, []);
 
-  const utils = api.useUtils();
-  
-  const updateRoleMutation = api.auth.updateUserRole.useMutation({
-    onSuccess: () => {
-      utils.auth.getAllUsers.invalidate();
-      utils.auth.getStats.invalidate();
-    },
-  });
-
-  const deleteUserMutation = api.auth.deleteUser.useMutation({
-    onSuccess: () => {
-      utils.auth.getAllUsers.invalidate();
-      utils.auth.getStats.invalidate();
-    },
-  });
-
-  const handleRoleChange = (userId: string, newRole: "candidate" | "admin") => {
-    updateRoleMutation.mutate({ userId, role: newRole });
-  };
-
-  const handleDeleteUser = (userId: string) => {
-    if (confirm("Are you sure you want to delete this user?")) {
-      deleteUserMutation.mutate({ userId });
+  const handleRoleChange = async (userId: string, newRole: "candidate" | "admin") => {
+    try {
+      await api.auth.updateUserRole(userId, newRole);
+      setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
+    } catch (err) {
+      console.error("Failed to update role:", err);
     }
   };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (confirm("Are you sure you want to delete this user?")) {
+      try {
+        await api.auth.deleteUser(userId);
+        setUsers(users.filter(u => u.id !== userId));
+      } catch (err) {
+        console.error("Failed to delete user:", err);
+      }
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-900 text-white">
+        <div className="text-xl">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-900 text-white">
@@ -135,7 +148,7 @@ export default function AdminDashboard() {
                       </span>
                     </td>
                     <td className="p-4">
-                      {user.emailVerified ? (
+                      {user.email_verified ? (
                         <span className="text-green-400">✓</span>
                       ) : (
                         <span className="text-slate-400">-</span>

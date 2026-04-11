@@ -8,5 +8,5 @@ export default {
   dbCredentials: {
     url: env.DATABASE_URL,
   },
-  tablesFilter: ["ai-mock-interview_*"],
+  tablesFilter: ["aimock-interview_*"],
 } satisfies Config;
