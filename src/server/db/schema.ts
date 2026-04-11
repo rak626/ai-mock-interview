@@ -86,21 +86,29 @@ export const verificationTokens = createTable(
   (t) => [primaryKey({ columns: [t.identifier, t.token] })]
 );
 
-export const interviews = createTable("interview", (d) => ({
-  id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
-  user_id: d.varchar({ length: 255 }).notNull().references(() => users.id),
-  company: d.varchar({ length: 255 }).notNull(),
-  role: d.varchar({ length: 100 }).notNull(),
-  round: d.integer().notNull(),
-  status: d.varchar({ length: 50 }).notNull().$defaultFn(() => "scheduled"),
-  scheduled_at: d.timestamp({ withTimezone: true }),
-  started_at: d.timestamp({ withTimezone: true }),
-  ended_at: d.timestamp({ withTimezone: true }),
-  duration: d.integer(),
-  exit_warning_count: d.integer().default(0),
-  created_at: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
-  updated_at: d.timestamp({ withTimezone: true }).$onUpdate(() => new Date()),
-}));
+export const interviews = createTable(
+  "interview",
+  (d) => ({
+    id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    user_id: d.varchar({ length: 255 }).notNull().references(() => users.id),
+    company: d.varchar({ length: 255 }).notNull(),
+    role: d.varchar({ length: 100 }).notNull(),
+    round: d.integer().notNull(),
+    status: d.varchar({ length: 50 }).notNull().$defaultFn(() => "scheduled"),
+    scheduled_at: d.timestamp({ withTimezone: true }),
+    started_at: d.timestamp({ withTimezone: true }),
+    ended_at: d.timestamp({ withTimezone: true }),
+    duration: d.integer(),
+    exit_warning_count: d.integer().default(0),
+    created_at: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
+    updated_at: d.timestamp({ withTimezone: true }).$onUpdate(() => new Date()),
+  }),
+  (t) => [
+    index("interviews_user_id_idx").on(t.user_id),
+    index("interviews_status_idx").on(t.status),
+    index("interviews_created_at_idx").on(t.created_at),
+  ]
+);
 
 export const interviewsRelations = relations(interviews, ({ one, many }) => ({
   user: one(users, { fields: [interviews.user_id], references: [users.id] }),
@@ -123,56 +131,78 @@ export const questions = createTable("question", (d) => ({
   created_at: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
 }));
 
-export const interviewQuestions = createTable("interview_question", (d) => ({
-  id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
-  interview_id: d.varchar({ length: 255 }).notNull().references(() => interviews.id),
-  question_id: d.varchar({ length: 255 }).notNull().references(() => questions.id),
-  order: d.integer().notNull(),
-  status: d.varchar({ length: 50 }).default("pending"),
-  code: d.text(),
-  is_correct: d.boolean(),
-  started_at: d.timestamp({ withTimezone: true }),
-  completed_at: d.timestamp({ withTimezone: true }),
+export const questionsRelations = relations(questions, ({ many }) => ({
+  interviewQuestions: many(interviewQuestions),
 }));
+
+export const interviewQuestions = createTable(
+  "interview_question",
+  (d) => ({
+    id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    interview_id: d.varchar({ length: 255 }).notNull().references(() => interviews.id),
+    question_id: d.varchar({ length: 255 }).notNull().references(() => questions.id),
+    order: d.integer().notNull(),
+    status: d.varchar({ length: 50 }).default("pending"),
+    code: d.text(),
+    is_correct: d.boolean(),
+    started_at: d.timestamp({ withTimezone: true }),
+    completed_at: d.timestamp({ withTimezone: true }),
+  }),
+  (t) => [
+    index("interview_questions_interview_id_idx").on(t.interview_id),
+    index("interview_questions_question_id_idx").on(t.question_id),
+  ]
+);
 
 export const interviewQuestionsRelations = relations(interviewQuestions, ({ one }) => ({
   interview: one(interviews, { fields: [interviewQuestions.interview_id], references: [interviews.id] }),
   question: one(questions, { fields: [interviewQuestions.question_id], references: [questions.id] }),
 }));
 
-export const messages = createTable("message", (d) => ({
-  id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
-  interview_id: d.varchar({ length: 255 }).notNull().references(() => interviews.id),
-  role: d.varchar({ length: 20 }).notNull(),
-  content: d.text().notNull(),
-  timestamp: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
-}));
+export const messages = createTable(
+  "message",
+  (d) => ({
+    id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    interview_id: d.varchar({ length: 255 }).notNull().references(() => interviews.id),
+    role: d.varchar({ length: 20 }).notNull(),
+    content: d.text().notNull(),
+    timestamp: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
+  }),
+  (t) => [
+    index("messages_interview_id_idx").on(t.interview_id),
+    index("messages_timestamp_idx").on(t.timestamp),
+  ]
+);
 
 export const messagesRelations = relations(messages, ({ one }) => ({
   interview: one(interviews, { fields: [messages.interview_id], references: [interviews.id] }),
 }));
 
-export const feedback = createTable("feedback", (d) => ({
-  id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
-  interview_id: d.varchar({ length: 255 }).notNull().references(() => interviews.id).unique(),
-  status: d.varchar({ length: 20 }).default("pending"),
-  retry_count: d.integer().default(0),
-  error_message: d.text(),
-  overall_score: d.integer(),
-  problem_understanding: d.integer(),
-  approach_selection: d.integer(),
-  code_quality: d.integer(),
-  communication: d.integer(),
-  edge_case_handling: d.integer(),
-  time_complexity: d.integer(),
-  strengths: d.jsonb(),
-  weaknesses: d.jsonb(),
-  missed_edge_cases: d.jsonb(),
-  suggested_approach: d.text(),
-  recommendations: d.jsonb(),
-  ai_analysis: d.text(),
-  created_at: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
-}));
+export const feedback = createTable(
+  "feedback",
+  (d) => ({
+    id: d.varchar({ length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    interview_id: d.varchar({ length: 255 }).notNull().references(() => interviews.id).unique(),
+    status: d.varchar({ length: 20 }).default("pending"),
+    retry_count: d.integer().default(0),
+    error_message: d.text(),
+    overall_score: d.integer(),
+    problem_understanding: d.integer(),
+    approach_selection: d.integer(),
+    code_quality: d.integer(),
+    communication: d.integer(),
+    edge_case_handling: d.integer(),
+    time_complexity: d.integer(),
+    strengths: d.jsonb(),
+    weaknesses: d.jsonb(),
+    missed_edge_cases: d.jsonb(),
+    suggested_approach: d.text(),
+    recommendations: d.jsonb(),
+    ai_analysis: d.text(),
+    created_at: d.timestamp({ withTimezone: true }).$defaultFn(() => new Date()).notNull(),
+  }),
+  (t) => [index("feedback_interview_id_idx").on(t.interview_id)]
+);
 
 export const feedbackRelations = relations(feedback, ({ one }) => ({
   interview: one(interviews, { fields: [feedback.interview_id], references: [interviews.id] }),

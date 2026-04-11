@@ -23,10 +23,9 @@ export async function POST(request: Request) {
   const { company, role, round } = parsed.data;
 
   try {
-    console.log("[AI] Generating questions for:", { company, role, round });
-
+    console.log('[AI Generate] Starting question generation:', { company, role, round });
     const aiQuestions = await generateInterviewQuestions(company, role, round);
-    console.log("[AI] Got questions from AI:", aiQuestions.length);
+    console.log('[AI Generate] Generated questions count:', aiQuestions.length);
 
     const savedQuestions = [];
     for (const q of aiQuestions) {
@@ -46,6 +45,7 @@ export async function POST(request: Request) {
         savedQuestions.push(saved);
       }
     }
+    console.log('[AI Generate] Saved questions:', savedQuestions.length);
 
     return jsonSuccess(savedQuestions);
   } catch (error) {

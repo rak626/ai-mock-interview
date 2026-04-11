@@ -13,12 +13,12 @@ function VerifyEmailContent() {
 
   useEffect(() => {
     if (token) {
-      api.auth.verifyEmail(token)
+      api.auth.verify({ token })
         .then(() => {
           setStatus("success");
           setMessage("Your email has been verified! You can now sign in.");
         })
-        .catch((err) => {
+        .catch((err: Error) => {
           setStatus("error");
           setMessage(err.message);
         });
