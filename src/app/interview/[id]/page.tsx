@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import CodeMirror from "@uiw/react-codemirror";
+import { python } from "@codemirror/lang-python";
+import { javascript } from "@codemirror/lang-javascript";
+import { oneDark } from "@codemirror/theme-one-dark";
 import { api } from "~/lib/api";
 
 interface Interview {
@@ -48,8 +51,6 @@ function getDurationByRole(role: string): number {
 
 export default function InterviewSession({ params }: { params: Promise<{ id: string }> }) {
   const [resolvedParams, setResolvedParams] = useState<{ id: string } | null>(null);
-  const router = useRouter();
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [code, setCode] = useState("");
   const [chatMessages, setChatMessages] = useState<{ role: string; content: string }[]>([]);
@@ -57,11 +58,10 @@ export default function InterviewSession({ params }: { params: Promise<{ id: str
   const [timeLeft, setTimeLeft] = useState(-1);
   const [showExitWarning, setShowExitWarning] = useState(false);
   const [exitWarningCount, setExitWarningCount] = useState(0);
+  const [selectedLanguage, setSelectedLanguage] = useState("java");
   const [isReadyToStart, setIsReadyToStart] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [waitingTimeLeft, setWaitingTimeLeft] = useState(0);
-  const [codeOutput, setCodeOutput] = useState<string>("");
-  const [isRunningCode, setIsRunningCode] = useState(false);
   const [isInterviewComplete, setIsInterviewComplete] = useState(false);
   const [interview, setInterview] = useState<Interview | null>(null);
   const [interviewQuestions, setInterviewQuestions] = useState<InterviewQuestion[]>([]);
@@ -69,6 +69,7 @@ export default function InterviewSession({ params }: { params: Promise<{ id: str
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const hasEnteredFullscreen = useRef(false);
 
   useEffect(() => {
     params.then(setResolvedParams);
@@ -154,8 +155,22 @@ export default function InterviewSession({ params }: { params: Promise<{ id: str
       if (!isReadyToStart && interviewQuestions.length === 0) {
         generateQuestions();
       }
+
+      if (!hasEnteredFullscreen.current) {
+        hasEnteredFullscreen.current = true;
+        const enterFs = async () => {
+          try {
+            if (containerRef.current?.requestFullscreen) {
+              await containerRef.current.requestFullscreen();
+            }
+          } catch {
+            // ignore
+          }
+        };
+        enterFs();
+      }
     }
-  }, [interview]);
+  }, [interview, isReadyToStart, interviewQuestions.length]);
 
   useEffect(() => {
     if (interviewQuestions.length > 0) {
@@ -293,47 +308,29 @@ Once you've explained your approach, I'll let you know when to start coding.`;
     }
   };
 
-  const handleRunCode = async () => {
-    const currentIQ = interviewQuestions[currentQuestionIndex];
-    if (!currentIQ?.question) return;
+  const handleSubmitCode = async () => {
+    if (!resolvedParams?.id || !interviewQuestions[0]?.question) return;
 
-    const question = currentIQ.question;
-    let testCases: { input: Record<string, unknown>; output: unknown }[] = [];
+    const currentQuestion = interviewQuestions[currentQuestionIndex]?.question;
+    if (!currentQuestion) return;
 
-    try {
-      testCases = JSON.parse(String(question.test_cases || "[]"));
-    } catch {
-      testCases = [];
-    }
-
-    if (testCases.length === 0) {
-      setCodeOutput("No test cases available");
-      return;
-    }
-
-    setIsRunningCode(true);
-    setCodeOutput("Running...");
+    const userMessage = `Here is my solution:\n\`\`\`${selectedLanguage}\n${code}\n\`\`\``;
+    setChatMessages((prev) => [...prev, { role: "user", content: userMessage }]);
 
     try {
-      const result = await api.ai.runCode({
-        code,
-        language: "python",
-        test_cases: testCases,
+      const result = await api.ai.chat({
+        interview_id: resolvedParams.id,
+        question: {
+          title: currentQuestion.title,
+          description: currentQuestion.description,
+        },
+        candidate_code: code,
+        message: userMessage,
       });
-      const output = (result.results as { input: unknown; actual: unknown; expected: unknown; passed: boolean }[]).map((r) =>
-        `Input: ${JSON.stringify(r.input)}\nOutput: ${r.actual}\nExpected: ${r.expected}\nPassed: ${r.passed}`
-      ).join("\n\n");
-      setCodeOutput(output || "No output");
+      setChatMessages((prev) => [...prev, { role: "ai", content: result.response }]);
     } catch (err) {
-      setCodeOutput(`Error: ${err instanceof Error ? err.message : "Unknown error"}`);
-    } finally {
-      setIsRunningCode(false);
+      console.error("Failed to submit code:", err);
     }
-  };
-
-  const enterFullscreen = () => {
-    containerRef.current?.requestFullscreen?.();
-    setIsFullscreen(true);
   };
 
   const currentIQ = interviewQuestions[currentQuestionIndex];
@@ -428,47 +425,45 @@ Once you've explained your approach, I'll let you know when to start coding.`;
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-slate-900 text-white">
-      {!isFullscreen && (
-        <header className="flex items-center justify-between bg-slate-800 px-4 py-2">
-          <div className="flex items-center gap-4">
-            <span className="font-semibold">{interview.company}</span>
-            <span className="text-slate-400">|</span>
-            <span className="text-slate-400">{interview.role}</span>
-            <span className="text-slate-400">|</span>
-            <span className="text-slate-400">Round {interview.round}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className={`text-lg font-bold ${timeLeft < 300 ? "text-red-500" : "text-white"}`}>
-              {formatTime(timeLeft)}
-            </span>
-            <button onClick={enterFullscreen} className="rounded bg-blue-600 px-4 py-1 text-sm hover:bg-blue-700">
-              Fullscreen
-            </button>
-            <button onClick={() => setShowExitWarning(true)} className="text-sm text-slate-400 hover:text-white">
-              Exit
-            </button>
-          </div>
-        </header>
-      )}
+      <header className="flex items-center justify-between bg-slate-800 px-4 py-2 shrink-0">
+        <div className="flex items-center gap-4">
+          <span className="font-semibold">{interview.company}</span>
+          <span className="text-slate-400">|</span>
+          <span className="text-slate-400">{interview.role}</span>
+          <span className="text-slate-400">|</span>
+          <span className="text-slate-400">Round {interview.round}</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className={`text-lg font-bold ${timeLeft < 300 ? "text-red-500" : "text-white"}`}>
+            {formatTime(timeLeft)}
+          </span>
+          <select
+            value={selectedLanguage}
+            onChange={(e) => setSelectedLanguage(e.target.value)}
+            className="rounded bg-slate-700 px-2 py-1 text-sm border border-slate-600"
+          >
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="typescript">TypeScript</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
+            <option value="c">C</option>
+            <option value="csharp">C#</option>
+            <option value="go">Go</option>
+            <option value="rust">Rust</option>
+          </select>
+          <button onClick={handleSubmitCode} className="rounded bg-green-600 px-4 py-1 text-sm hover:bg-green-700">
+            Submit
+          </button>
+          <button onClick={() => setShowExitWarning(true)} className="rounded bg-red-600 px-4 py-1 text-sm hover:bg-red-700">
+            Exit
+          </button>
+        </div>
+      </header>
 
-      <div className={`flex flex-1 ${isFullscreen ? "p-2" : "p-4"} gap-4`}>
-        <div className="flex w-3/5 flex-col">
-          <div className="mb-3 flex items-center justify-between rounded-lg bg-slate-800 p-3">
-            <div>
-              <h3 className="font-semibold">{currentQuestion?.title || "Loading question..."}</h3>
-              <p className="text-xs text-slate-400">Question {currentQuestionIndex + 1} of {interviewQuestions.length}</p>
-            </div>
-            {currentQuestion && (
-              <span className={`rounded px-3 py-1 text-xs font-medium ${
-                currentQuestion.difficulty === "easy" ? "bg-green-600" :
-                currentQuestion.difficulty === "medium" ? "bg-yellow-600" : "bg-red-600"
-              }`}>
-                {currentQuestion.difficulty}
-              </span>
-            )}
-          </div>
-
-          <div className="flex-1 overflow-y-auto rounded-lg bg-slate-800 p-4 space-y-4">
+      <div className="flex flex-1 min-h-0 p-2 gap-2">
+        <div className="flex w-1/2 flex-col min-h-0">
+          <div className="flex-1 overflow-y-auto rounded-lg bg-slate-800 p-4 space-y-4 min-h-0">
             {chatMessages.length === 0 && (
               <div className="flex h-full items-center justify-center text-slate-500">
                 <p>Start explaining your approach to solve this problem...</p>
@@ -490,14 +485,19 @@ Once you've explained your approach, I'll let you know when to start coding.`;
             <div ref={chatEndRef} />
           </div>
 
-          <div className="mt-3 flex gap-2 rounded-lg bg-slate-800 p-3">
-            <input
-              type="text"
+          <div className="mt-2 flex gap-2 rounded-lg bg-slate-800 p-3 shrink-0">
+            <textarea
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-              placeholder="Type your message..."
-              className="flex-1 rounded-lg border border-slate-600 bg-slate-700 px-4 py-3 text-sm"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
+              placeholder="Type your message... (Shift+Enter for new line)"
+              rows={2}
+              className="flex-1 rounded-lg border border-slate-600 bg-slate-700 px-4 py-3 text-sm resize-none"
             />
             <button
               onClick={handleSendMessage}
@@ -509,64 +509,47 @@ Once you've explained your approach, I'll let you know when to start coding.`;
           </div>
         </div>
 
-        <div className="flex w-2/5 flex-col">
-          {currentQuestion && (
-            <div className="mb-3 rounded-lg bg-slate-800 p-3">
-              <h4 className="text-sm font-semibold mb-2">Description</h4>
-              <p className="text-xs text-slate-300 mb-2">{currentQuestion.description}</p>
-              {currentQuestion.constraints && (
-                <>
-                  <h4 className="text-xs font-semibold mb-1">Constraints</h4>
-                  <p className="text-xs text-slate-400">{currentQuestion.constraints}</p>
-                </>
-              )}
-            </div>
-          )}
-
-          <div className="mb-2 flex items-center justify-between rounded-lg bg-slate-800 p-2">
-            <span className="text-sm text-slate-400">Code Editor</span>
-            <div className="flex gap-2">
-              <select className="rounded bg-slate-700 px-2 py-1 text-xs">
-                <option>Python</option>
-                <option>JavaScript</option>
-              </select>
-              <button
-                onClick={handleRunCode}
-                disabled={isRunningCode}
-                className="rounded bg-green-600 px-3 py-1 text-xs hover:bg-green-700 disabled:opacity-50"
-              >
-                {isRunningCode ? "Running..." : "Run Code"}
-              </button>
-            </div>
+        <div className="flex w-1/2 flex-col min-h-0">
+          <div className="flex-1 min-h-0 rounded-lg overflow-hidden">
+            <CodeMirror
+              value={code}
+              height="100%"
+              theme={oneDark}
+              extensions={[python(), javascript()]}
+              onChange={(value) => setCode(value)}
+              className="h-full [&_.cm-editor]:h-full [&_.cm-scroller]:!overflow-auto"
+              basicSetup={{
+                lineNumbers: true,
+                highlightActiveLineGutter: true,
+                highlightSpecialChars: true,
+                foldGutter: true,
+                drawSelection: true,
+                dropCursor: true,
+                allowMultipleSelections: true,
+                indentOnInput: true,
+                syntaxHighlighting: true,
+                bracketMatching: true,
+                closeBrackets: true,
+                autocompletion: true,
+                rectangularSelection: true,
+                crosshairCursor: true,
+                highlightActiveLine: true,
+                highlightSelectionMatches: true,
+                closeBracketsKeymap: true,
+                defaultKeymap: true,
+                searchKeymap: true,
+                historyKeymap: true,
+                foldKeymap: true,
+                completionKeymap: true,
+                lintKeymap: true,
+              }}
+            />
           </div>
-
-          <textarea
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="flex-1 w-full rounded-lg bg-slate-800 p-4 font-mono text-sm text-slate-200 resize-none"
-            spellCheck={false}
-            placeholder="# Write your code here..."
-          />
-
-          {codeOutput && (
-            <div className="mt-3 rounded-lg bg-slate-800 p-3">
-              <div className="mb-2 text-xs font-semibold text-slate-400">Output:</div>
-              <pre className="max-h-32 overflow-auto text-xs text-green-400 whitespace-pre-wrap">{codeOutput}</pre>
-            </div>
-          )}
         </div>
       </div>
 
-      {isFullscreen && (
-        <div className="fixed bottom-4 right-4 rounded-lg bg-slate-800 px-4 py-2">
-          <span className={`text-xl font-bold ${timeLeft < 300 ? "text-red-500" : "text-white"}`}>
-            {formatTime(timeLeft)}
-          </span>
-        </div>
-      )}
-
       {showExitWarning && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/80">
+        <div className="fixed inset-0 flex items-center justify-center bg-black/80 z-50">
           <div className="rounded-lg bg-slate-800 p-6 text-center">
             <h3 className="mb-2 text-xl font-bold">End Interview?</h3>
             <p className="mb-4 text-slate-400">
