@@ -11,6 +11,89 @@ import {
 import { getDurationByRole } from '~/types';
 import type { Interview, InterviewQuestion, ChatMessage } from '~/types';
 
+const DEFAULT_JAVA_STARTER = `class Solution {
+    public int solve(int[] nums) {
+        // Write your solution here
+        return 0;
+    }
+}`;
+
+const DEFAULT_STARTER_BY_LANGUAGE: Record<string, string> = {
+  java: DEFAULT_JAVA_STARTER,
+  python: `def solve(nums):
+    # Write your solution here
+    return 0`,
+  javascript: `function solve(nums) {
+  // Write your solution here
+  return 0;
+}`,
+  typescript: `function solve(nums: number[]): number {
+  // Write your solution here
+  return 0;
+}`,
+  cpp: `#include <bits/stdc++.h>
+using namespace std;
+
+int solve(vector<int>& nums) {
+    // Write your solution here
+    return 0;
+}`,
+  c: `int solve(int* nums, int numsSize) {
+    // Write your solution here
+    return 0;
+}`,
+  csharp: `public class Solution {
+    public int Solve(int[] nums) {
+        // Write your solution here
+        return 0;
+    }
+}`,
+  go: `package main
+
+func solve(nums []int) int {
+    // Write your solution here
+    return 0
+}`,
+  rust: `fn solve(nums: Vec<i32>) -> i32 {
+    // Write your solution here
+    0
+}`,
+};
+
+function getFallbackStarterCode(language: string): string {
+  return DEFAULT_STARTER_BY_LANGUAGE[language] ?? DEFAULT_JAVA_STARTER;
+}
+
+function pickStarterCode(starterCodeMap: Record<string, unknown>, language: string): string {
+  const direct = starterCodeMap[language];
+  if (typeof direct === 'string' && direct.trim().length > 0) {
+    return direct;
+  }
+
+  const java = starterCodeMap.java;
+  if (typeof java === 'string' && java.trim().length > 0) {
+    return java;
+  }
+
+  const python = starterCodeMap.python;
+  if (typeof python === 'string' && python.trim().length > 0) {
+    return python;
+  }
+
+  const javascript = starterCodeMap.javascript;
+  if (typeof javascript === 'string' && javascript.trim().length > 0) {
+    return javascript;
+  }
+
+  for (const value of Object.values(starterCodeMap)) {
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value;
+    }
+  }
+
+  return getFallbackStarterCode(language);
+}
+
 export interface UseInterviewSessionOptions {
   interviewId: string;
 }
@@ -48,8 +131,8 @@ export function useInterviewSession({
   interviewId,
 }: UseInterviewSessionOptions): UseInterviewSessionReturn {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [code, setCode] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('java');
+  const [code, setCode] = useState(() => getFallbackStarterCode('java'));
   const [timeLeft, setTimeLeft] = useState(-1);
   const [showExitWarning, setShowExitWarning] = useState(false);
   const [exitWarningCount, setExitWarningCount] = useState(0);
@@ -125,22 +208,40 @@ export function useInterviewSession({
     if (questions.length > 0 && chatMessages.length === 0) {
       const firstQuestion = questions[0]?.question;
       if (firstQuestion) {
-        const starterCode = String(firstQuestion.starter_code || '');
+        const rawStarterCode = firstQuestion.starter_code;
         try {
-          const parsed = JSON.parse(starterCode);
-          setCode(parsed.python || '');
+          const parsed =
+            typeof rawStarterCode === 'string'
+              ? (JSON.parse(rawStarterCode) as Record<string, unknown>)
+              : typeof rawStarterCode === 'object' && rawStarterCode !== null
+                ? (rawStarterCode as Record<string, unknown>)
+                : {};
+          setCode(pickStarterCode(parsed, selectedLanguage));
         } catch {
-          setCode('// Write your solution here');
+          setCode(getFallbackStarterCode(selectedLanguage));
         }
 
-        const greeting = `Hello! I'm your AI interviewer. ${firstQuestion.title}
+        const interviewerPrompt =
+          firstQuestion.interviewerPrompt ||
+          firstQuestion.interviewer_prompt ||
+          firstQuestion.description;
 
-Please start by explaining your approach to solve this problem. Think out loud about:
-- What data structure would you use?
-- What's the time and space complexity?
-- Any edge cases to consider?
+        const greeting = `Hi, I will be your interviewer for this round.
 
-Once you've explained your approach, I'll let you know when to start coding.`;
+Let us start with a problem.
+
+${interviewerPrompt}
+
+Take a moment to think through it. You do not need to code immediately.
+
+Walk me through:
+- Your understanding of the problem
+- The approach you want to take
+- Why you think it works
+- Time and space complexity
+- Edge cases you would handle
+
+Feel free to think out loud. I will guide you if needed.`;
 
         setChatMessages([{ 
           id: crypto.randomUUID(), 

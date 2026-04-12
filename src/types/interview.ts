@@ -60,6 +60,8 @@ export interface Question {
   id: string;
   title: string;
   description: string;
+  interviewer_prompt: string | null;
+  interviewerPrompt?: string | null;
   difficulty: Difficulty;
   topic: string;
   constraints: string | null;

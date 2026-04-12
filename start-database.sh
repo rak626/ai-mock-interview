@@ -69,9 +69,7 @@ if [ "$DB_PASSWORD" = "password" ]; then
     echo "Please change the default password in the .env file and try again"
     exit 1
   fi
-  # Generate a random URL-safe password
-  DB_PASSWORD=$(openssl rand -base64 12 | tr '+/' '-_')
-  if [[ "$(uname)" == "Darwin" ]]; then
+  # Generate a random URL-sa [[ "$(uname)" == "Darwin" ]]; then
     # macOS requires an empty string to be passed with the `i` flag
     sed -i '' "s#:password@#:$DB_PASSWORD@#" .env
   else

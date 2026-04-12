@@ -1,15 +1,15 @@
 {
-  "id": "cf897901-c053-48bb-b85b-01d215050b56",
+  "id": "e99f5b57-eace-4d4b-b8b8-d52002139af9",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.ai-mock-interview_account": {
-      "name": "ai-mock-interview_account",
+    "public.ami_account": {
+      "name": "ami_account",
       "schema": "",
       "columns": {
-        "userId": {
-          "name": "userId",
+        "user_id": {
+          "name": "user_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -26,8 +26,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "providerAccountId": {
-          "name": "providerAccountId",
+        "provider_account_id": {
+          "name": "provider_account_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -80,7 +80,7 @@
           "name": "account_user_id_idx",
           "columns": [
             {
-              "expression": "userId",
+              "expression": "user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -93,12 +93,12 @@
         }
       },
       "foreignKeys": {
-        "ai-mock-interview_account_userId_ai-mock-interview_user_id_fk": {
-          "name": "ai-mock-interview_account_userId_ai-mock-interview_user_id_fk",
-          "tableFrom": "ai-mock-interview_account",
-          "tableTo": "ai-mock-interview_user",
+        "ami_account_user_id_ami_user_id_fk": {
+          "name": "ami_account_user_id_ami_user_id_fk",
+          "tableFrom": "ami_account",
+          "tableTo": "ami_user",
           "columnsFrom": [
-            "userId"
+            "user_id"
           ],
           "columnsTo": [
             "id"
@@ -108,11 +108,11 @@
         }
       },
       "compositePrimaryKeys": {
-        "ai-mock-interview_account_provider_providerAccountId_pk": {
-          "name": "ai-mock-interview_account_provider_providerAccountId_pk",
+        "ami_account_provider_provider_account_id_pk": {
+          "name": "ami_account_provider_provider_account_id_pk",
           "columns": [
             "provider",
-            "providerAccountId"
+            "provider_account_id"
           ]
         }
       },
@@ -121,8 +121,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_feedback": {
-      "name": "ai-mock-interview_feedback",
+    "public.ami_feedback": {
+      "name": "ami_feedback",
       "schema": "",
       "columns": {
         "id": {
@@ -131,32 +131,52 @@
           "primaryKey": true,
           "notNull": true
         },
-        "interviewId": {
-          "name": "interviewId",
+        "interview_id": {
+          "name": "interview_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
         },
-        "overallScore": {
-          "name": "overallScore",
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'pending'"
+        },
+        "retry_count": {
+          "name": "retry_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "error_message": {
+          "name": "error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "overall_score": {
+          "name": "overall_score",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "problemUnderstanding": {
-          "name": "problemUnderstanding",
+        "problem_understanding": {
+          "name": "problem_understanding",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "approachSelection": {
-          "name": "approachSelection",
+        "approach_selection": {
+          "name": "approach_selection",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "codeQuality": {
-          "name": "codeQuality",
+        "code_quality": {
+          "name": "code_quality",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -167,14 +187,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "edgeCaseHandling": {
-          "name": "edgeCaseHandling",
+        "edge_case_handling": {
+          "name": "edge_case_handling",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "timeComplexity": {
-          "name": "timeComplexity",
+        "time_complexity": {
+          "name": "time_complexity",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -191,14 +211,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "missedEdgeCases": {
-          "name": "missedEdgeCases",
+        "missed_edge_cases": {
+          "name": "missed_edge_cases",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
-        "suggestedApproach": {
-          "name": "suggestedApproach",
+        "suggested_approach": {
+          "name": "suggested_approach",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -209,27 +229,43 @@
           "primaryKey": false,
           "notNull": false
         },
-        "aiAnalysis": {
-          "name": "aiAnalysis",
+        "ai_analysis": {
+          "name": "ai_analysis",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "createdAt": {
-          "name": "createdAt",
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "feedback_interview_id_idx": {
+          "name": "feedback_interview_id_idx",
+          "columns": [
+            {
+              "expression": "interview_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "ai-mock-interview_feedback_interviewId_ai-mock-interview_interview_id_fk": {
-          "name": "ai-mock-interview_feedback_interviewId_ai-mock-interview_interview_id_fk",
-          "tableFrom": "ai-mock-interview_feedback",
-          "tableTo": "ai-mock-interview_interview",
+        "ami_feedback_interview_id_ami_interview_id_fk": {
+          "name": "ami_feedback_interview_id_ami_interview_id_fk",
+          "tableFrom": "ami_feedback",
+          "tableTo": "ami_interview",
           "columnsFrom": [
-            "interviewId"
+            "interview_id"
           ],
           "columnsTo": [
             "id"
@@ -240,11 +276,11 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "ai-mock-interview_feedback_interviewId_unique": {
-          "name": "ai-mock-interview_feedback_interviewId_unique",
+        "ami_feedback_interview_id_unique": {
+          "name": "ami_feedback_interview_id_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "interviewId"
+            "interview_id"
           ]
         }
       },
@@ -252,8 +288,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_interview_question": {
-      "name": "ai-mock-interview_interview_question",
+    "public.ami_interview_question": {
+      "name": "ami_interview_question",
       "schema": "",
       "columns": {
         "id": {
@@ -262,14 +298,14 @@
           "primaryKey": true,
           "notNull": true
         },
-        "interviewId": {
-          "name": "interviewId",
+        "interview_id": {
+          "name": "interview_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
         },
-        "questionId": {
-          "name": "questionId",
+        "question_id": {
+          "name": "question_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -293,33 +329,64 @@
           "primaryKey": false,
           "notNull": false
         },
-        "isCorrect": {
-          "name": "isCorrect",
+        "is_correct": {
+          "name": "is_correct",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },
-        "startedAt": {
-          "name": "startedAt",
+        "started_at": {
+          "name": "started_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "completedAt": {
-          "name": "completedAt",
+        "completed_at": {
+          "name": "completed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "interview_questions_interview_id_idx": {
+          "name": "interview_questions_interview_id_idx",
+          "columns": [
+            {
+              "expression": "interview_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "interview_questions_question_id_idx": {
+          "name": "interview_questions_question_id_idx",
+          "columns": [
+            {
+              "expression": "question_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "ai-mock-interview_interview_question_interviewId_ai-mock-interview_interview_id_fk": {
-          "name": "ai-mock-interview_interview_question_interviewId_ai-mock-interview_interview_id_fk",
-          "tableFrom": "ai-mock-interview_interview_question",
-          "tableTo": "ai-mock-interview_interview",
+        "ami_interview_question_interview_id_ami_interview_id_fk": {
+          "name": "ami_interview_question_interview_id_ami_interview_id_fk",
+          "tableFrom": "ami_interview_question",
+          "tableTo": "ami_interview",
           "columnsFrom": [
-            "interviewId"
+            "interview_id"
           ],
           "columnsTo": [
             "id"
@@ -327,12 +394,12 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "ai-mock-interview_interview_question_questionId_ai-mock-interview_question_id_fk": {
-          "name": "ai-mock-interview_interview_question_questionId_ai-mock-interview_question_id_fk",
-          "tableFrom": "ai-mock-interview_interview_question",
-          "tableTo": "ai-mock-interview_question",
+        "ami_interview_question_question_id_ami_question_id_fk": {
+          "name": "ami_interview_question_question_id_ami_question_id_fk",
+          "tableFrom": "ami_interview_question",
+          "tableTo": "ami_question",
           "columnsFrom": [
-            "questionId"
+            "question_id"
           ],
           "columnsTo": [
             "id"
@@ -347,8 +414,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_interview": {
-      "name": "ai-mock-interview_interview",
+    "public.ami_interview": {
+      "name": "ami_interview",
       "schema": "",
       "columns": {
         "id": {
@@ -357,8 +424,8 @@
           "primaryKey": true,
           "notNull": true
         },
-        "userId": {
-          "name": "userId",
+        "user_id": {
+          "name": "user_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -387,20 +454,20 @@
           "primaryKey": false,
           "notNull": true
         },
-        "scheduledAt": {
-          "name": "scheduledAt",
+        "scheduled_at": {
+          "name": "scheduled_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "startedAt": {
-          "name": "startedAt",
+        "started_at": {
+          "name": "started_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "endedAt": {
-          "name": "endedAt",
+        "ended_at": {
+          "name": "ended_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -411,34 +478,80 @@
           "primaryKey": false,
           "notNull": false
         },
-        "exitWarningCount": {
-          "name": "exitWarningCount",
+        "exit_warning_count": {
+          "name": "exit_warning_count",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "default": 0
         },
-        "createdAt": {
-          "name": "createdAt",
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
-        "updatedAt": {
-          "name": "updatedAt",
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "interviews_user_id_idx": {
+          "name": "interviews_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "interviews_status_idx": {
+          "name": "interviews_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "interviews_created_at_idx": {
+          "name": "interviews_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "ai-mock-interview_interview_userId_ai-mock-interview_user_id_fk": {
-          "name": "ai-mock-interview_interview_userId_ai-mock-interview_user_id_fk",
-          "tableFrom": "ai-mock-interview_interview",
-          "tableTo": "ai-mock-interview_user",
+        "ami_interview_user_id_ami_user_id_fk": {
+          "name": "ami_interview_user_id_ami_user_id_fk",
+          "tableFrom": "ami_interview",
+          "tableTo": "ami_user",
           "columnsFrom": [
-            "userId"
+            "user_id"
           ],
           "columnsTo": [
             "id"
@@ -453,8 +566,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_message": {
-      "name": "ai-mock-interview_message",
+    "public.ami_message": {
+      "name": "ami_message",
       "schema": "",
       "columns": {
         "id": {
@@ -463,8 +576,8 @@
           "primaryKey": true,
           "notNull": true
         },
-        "interviewId": {
-          "name": "interviewId",
+        "interview_id": {
+          "name": "interview_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -488,14 +601,45 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "messages_interview_id_idx": {
+          "name": "messages_interview_id_idx",
+          "columns": [
+            {
+              "expression": "interview_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "messages_timestamp_idx": {
+          "name": "messages_timestamp_idx",
+          "columns": [
+            {
+              "expression": "timestamp",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "ai-mock-interview_message_interviewId_ai-mock-interview_interview_id_fk": {
-          "name": "ai-mock-interview_message_interviewId_ai-mock-interview_interview_id_fk",
-          "tableFrom": "ai-mock-interview_message",
-          "tableTo": "ai-mock-interview_interview",
+        "ami_message_interview_id_ami_interview_id_fk": {
+          "name": "ami_message_interview_id_ami_interview_id_fk",
+          "tableFrom": "ami_message",
+          "tableTo": "ami_interview",
           "columnsFrom": [
-            "interviewId"
+            "interview_id"
           ],
           "columnsTo": [
             "id"
@@ -510,8 +654,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_question": {
-      "name": "ai-mock-interview_question",
+    "public.ami_question": {
+      "name": "ami_question",
       "schema": "",
       "columns": {
         "id": {
@@ -532,6 +676,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "interviewer_prompt": {
+          "name": "interviewer_prompt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "difficulty": {
           "name": "difficulty",
           "type": "varchar(20)",
@@ -550,32 +700,32 @@
           "primaryKey": false,
           "notNull": false
         },
-        "testCases": {
-          "name": "testCases",
+        "test_cases": {
+          "name": "test_cases",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
-        "starterCode": {
-          "name": "starterCode",
+        "starter_code": {
+          "name": "starter_code",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
-        "timeEstimate": {
-          "name": "timeEstimate",
+        "time_estimate": {
+          "name": "time_estimate",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "sourceCompanies": {
-          "name": "sourceCompanies",
+        "source_companies": {
+          "name": "source_companies",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
-        "createdAt": {
-          "name": "createdAt",
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
@@ -589,18 +739,18 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_session": {
-      "name": "ai-mock-interview_session",
+    "public.ami_session": {
+      "name": "ami_session",
       "schema": "",
       "columns": {
-        "sessionToken": {
-          "name": "sessionToken",
+        "session_token": {
+          "name": "session_token",
           "type": "varchar(255)",
           "primaryKey": true,
           "notNull": true
         },
-        "userId": {
-          "name": "userId",
+        "user_id": {
+          "name": "user_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -617,7 +767,7 @@
           "name": "session_user_id_idx",
           "columns": [
             {
-              "expression": "userId",
+              "expression": "user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -630,12 +780,12 @@
         }
       },
       "foreignKeys": {
-        "ai-mock-interview_session_userId_ai-mock-interview_user_id_fk": {
-          "name": "ai-mock-interview_session_userId_ai-mock-interview_user_id_fk",
-          "tableFrom": "ai-mock-interview_session",
-          "tableTo": "ai-mock-interview_user",
+        "ami_session_user_id_ami_user_id_fk": {
+          "name": "ami_session_user_id_ami_user_id_fk",
+          "tableFrom": "ami_session",
+          "tableTo": "ami_user",
           "columnsFrom": [
-            "userId"
+            "user_id"
           ],
           "columnsTo": [
             "id"
@@ -650,8 +800,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_user": {
-      "name": "ai-mock-interview_user",
+    "public.ami_user": {
+      "name": "ami_user",
       "schema": "",
       "columns": {
         "id": {
@@ -672,8 +822,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "emailVerified": {
-          "name": "emailVerified",
+        "email_verified": {
+          "name": "email_verified",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -684,8 +834,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "passwordHash": {
-          "name": "passwordHash",
+        "password_hash": {
+          "name": "password_hash",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false
@@ -697,14 +847,14 @@
           "notNull": false,
           "default": "'candidate'"
         },
-        "verificationToken": {
-          "name": "verificationToken",
+        "verification_token": {
+          "name": "verification_token",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false
         },
-        "createdAt": {
-          "name": "createdAt",
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
@@ -714,8 +864,8 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "ai-mock-interview_user_email_unique": {
-          "name": "ai-mock-interview_user_email_unique",
+        "ami_user_email_unique": {
+          "name": "ami_user_email_unique",
           "nullsNotDistinct": false,
           "columns": [
             "email"
@@ -726,8 +876,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ai-mock-interview_verification_token": {
-      "name": "ai-mock-interview_verification_token",
+    "public.ami_verification_token": {
+      "name": "ami_verification_token",
       "schema": "",
       "columns": {
         "identifier": {
@@ -752,8 +902,8 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "ai-mock-interview_verification_token_identifier_token_pk": {
-          "name": "ai-mock-interview_verification_token_identifier_token_pk",
+        "ami_verification_token_identifier_token_pk": {
+          "name": "ami_verification_token_identifier_token_pk",
           "columns": [
             "identifier",
             "token"

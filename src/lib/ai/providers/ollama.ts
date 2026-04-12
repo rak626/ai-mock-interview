@@ -1,18 +1,14 @@
 import OpenAI from "openai";
 import { env } from "~/env";
 import type { AIProvider, InterviewQuestion, ChatMessage, FeedbackScores } from "./types";
-import {
-  INTERVIEWER_PROMPT,
-  FEEDBACK_PROMPT,
-  buildQuestionPrompt,
-  buildInterviewerContext,
-  buildFeedbackContext,
-} from "../prompts";
+import { getProviderPrompts, inferDifficultyFromRound } from "../prompts";
+import { logAI } from "../logger";
 
 const OLLAMA_BASE_URL = process.env.NODE_ENV === "production" 
   ? "https://ollama.com" 
   : "http://localhost:11434/v1";
 const DEFAULT_MODEL = "qwen3.5:4b";
+const prompts = getProviderPrompts("ollama");
 
 export async function warmupOllama(): Promise<void> {
   console.log("[Ollama] Starting warmup...");
@@ -52,42 +48,29 @@ export function createOllamaProvider(): AIProvider {
     return client;
   };
 
-  const questionGenerationPrompt = `You are a JSON generator. Output ONLY valid JSON array.
-
-STRICT RULES - FOLLOW EXACTLY:
-1. Return ONLY valid JSON array, nothing else - NO text before or after
-2. All strings MUST use double quotes
-3. difficulty MUST be exactly lowercase: "easy" or "medium" or "hard"
-4. NO trailing commas
-5. NO markdown formatting
-6. NO explanations or introductions
-
-Output format (use this exact structure):
-[{"title":"Question name","description":"Problem description","difficulty":"easy","topic":"Arrays","constraints":"1 <= n <= 1000","testCases":[{"input":{},"output":null}],"starterCode":{"python":"def solution():\\n    pass"},"timeEstimate":15}]`;
-
   return {
     async generateQuestions(company: string, role: string, round: number): Promise<InterviewQuestion[]> {
       const c = getClient();
-      const difficulty = round <= 2 ? "easy" : round <= 5 ? "medium" : "hard";
-      
-      console.log(`[Ollama] Generating questions: ${company}, ${role}, round ${round}, difficulty: ${difficulty}`);
-
-      const response = await c.chat.completions.create({
-        model: DEFAULT_MODEL,
-        max_tokens: 4000,
-        messages: [
-          { role: "system", content: questionGenerationPrompt },
-          { role: "user", content: `Generate 2 ${difficulty} DSA interview questions for:\n- Target company: ${company}\n- Role: ${role}\n- Round: ${round}\n- Focus on questions commonly asked at ${company} in recent months. Return only valid JSON array.` }
-        ],
-      });
-
-      const content = response.choices[0]?.message.content;
-      
-      if (!content || content.trim() === "") {
-        throw new Error("Ollama returned an empty response");
-      }
+      const start = Date.now();
+      const difficulty = inferDifficultyFromRound(round);
+      const request = { company, role, round, difficulty };
 
       try {
+        const response = await c.chat.completions.create({
+          model: DEFAULT_MODEL,
+          max_tokens: 4000,
+          messages: [
+            { role: "system", content: prompts.questionGeneration.system },
+            { role: "user", content: prompts.questionGeneration.user({ company, role, round, difficulty }) }
+          ],
+        });
+
+        const content = response.choices[0]?.message.content;
+        
+        if (!content || content.trim() === "") {
+          throw new Error("Ollama returned an empty response");
+        }
+
         let questions;
         try {
           questions = JSON.parse(content) as InterviewQuestion[];
@@ -99,68 +82,85 @@ Output format (use this exact structure):
             throw new Error("Could not find valid JSON in response");
           }
         }
-        return Array.isArray(questions) ? questions : [questions];
-      } catch {
-        return [{
-          title: "Sample Question",
-          description: "Could not generate question from AI. This is a placeholder.",
-          difficulty: "easy",
-          topic: "General",
-          constraints: "N/A",
-          testCases: [],
-          starterCode: { python: "# Write your solution here" },
-          timeEstimate: 15,
-        }];
+        
+        const result = Array.isArray(questions) ? questions : [questions];
+        logAI("Ollama", "generateQuestions", request, result, Date.now() - start);
+        return result;
+      } catch (error) {
+        logAI("Ollama", "generateQuestions", request, null, Date.now() - start, error as Error);
+        throw error;
       }
     },
 
     async getChatResponse(messages: ChatMessage[], question: InterviewQuestion, candidateCode: string): Promise<string> {
       const c = getClient();
+      const start = Date.now();
       const conversationHistory = messages.map(m => ({ role: m.role, content: m.content }));
       conversationHistory.push({
         role: "user",
-        content: buildInterviewerContext(question, candidateCode),
+        content: prompts.interviewer.user({
+          question,
+          candidateCode,
+        }),
       });
+      const request = { messageCount: messages.length + 1, question: question.title };
 
-      console.log(`[Ollama] Chat request: ${messages.length + 1} messages, question: ${question.title}`);
+      try {
+        const response = await c.chat.completions.create({
+          model: DEFAULT_MODEL,
+          max_tokens: 500,
+          messages: [
+            { role: "system", content: prompts.interviewer.system },
+            ...conversationHistory
+          ],
+        });
 
-      const response = await c.chat.completions.create({
-        model: DEFAULT_MODEL,
-        max_tokens: 500,
-        messages: [
-          { role: "system", content: INTERVIEWER_PROMPT },
-          ...conversationHistory
-        ],
-      });
+        const content = response.choices[0]?.message.content;
+        if (!content) {
+          throw new Error("Unexpected response from Ollama");
+        }
 
-      const content = response.choices[0]?.message.content;
-      if (!content) {
-        throw new Error("Unexpected response from Ollama");
+        logAI("Ollama", "getChatResponse", request, content, Date.now() - start);
+        return content;
+      } catch (error) {
+        logAI("Ollama", "getChatResponse", request, null, Date.now() - start, error as Error);
+        throw error;
       }
-      return content;
     },
 
     async generateFeedback(question: InterviewQuestion, candidateCode: string, conversationHistory: ChatMessage[]): Promise<FeedbackScores> {
       const c = getClient();
-
-      const response = await c.chat.completions.create({
-        model: DEFAULT_MODEL,
-        max_tokens: 3000,
-        messages: [
-          { role: "system", content: FEEDBACK_PROMPT },
-          { role: "user", content: buildFeedbackContext(question, candidateCode, conversationHistory) }
-        ],
-      });
-
-      const content = response.choices[0]?.message.content;
-      if (!content) {
-        throw new Error("Unexpected response from Ollama");
-      }
+      const start = Date.now();
+      const request = { question: question.title, conversationLength: conversationHistory.length };
 
       try {
-        return JSON.parse(content) as FeedbackScores;
-      } catch {
-        throw new Error("Failed to generate feedback");
+        const response = await c.chat.completions.create({
+          model: DEFAULT_MODEL,
+          max_tokens: 3000,
+          messages: [
+            { role: "system", content: prompts.feedback.system },
+            {
+              role: "user",
+              content: prompts.feedback.user({
+                question,
+                candidateCode,
+                conversationHistory,
+              }),
+            }
+          ],
+        });
+
+        const content = response.choices[0]?.message.content;
+        if (!content) {
+          throw new Error("Unexpected response from Ollama");
+        }
+
+        const feedback = JSON.parse(content) as FeedbackScores;
+        logAI("Ollama", "generateFeedback", request, feedback, Date.now() - start);
+        return feedback;
+      } catch (error) {
+        logAI("Ollama", "generateFeedback", request, null, Date.now() - start, error as Error);
+        throw error;
       }
     },
   };

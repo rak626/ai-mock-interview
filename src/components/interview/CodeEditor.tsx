@@ -5,7 +5,9 @@ import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
-import type { Extension } from '@codemirror/state';
+import { EditorState, type Extension } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import { indentUnit } from '@codemirror/language';
 
 export interface CodeEditorProps {
   value: string;
@@ -25,6 +27,12 @@ const languageExtensions: Record<string, () => Extension> = {
   go: python,
   rust: python,
 };
+
+const editorFontTheme = EditorView.theme({
+  "&": {
+    fontSize: "15px",
+  },
+});
 
 export function CodeEditor({ value, onChange, language = 'python', className = '' }: CodeEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,7 +61,12 @@ export function CodeEditor({ value, onChange, language = 'python', className = '
         value={value}
         height="100%"
         theme={oneDark}
-        extensions={[getLanguageExtension()]}
+        extensions={[
+          getLanguageExtension(),
+          editorFontTheme,
+          EditorState.tabSize.of(4),
+          indentUnit.of("    "),
+        ]}
         onChange={onChange}
         style={{ flex: 1 }}
         className="flex-1"

@@ -1,6 +1,7 @@
 export interface InterviewQuestion {
   title: string;
   description: string;
+  interviewerPrompt?: string;
   difficulty: "easy" | "medium" | "hard";
   topic: string;
   constraints: string;
