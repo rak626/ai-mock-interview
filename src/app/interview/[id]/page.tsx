@@ -151,6 +151,8 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
     }
   };
 
+  const currentQuestion = questions[0]?.question;
+
   return (
     <div 
       ref={containerRef as React.RefObject<HTMLDivElement>} 
@@ -159,6 +161,7 @@ function InterviewSessionContent({ interviewId }: { interviewId: string }) {
     >
       <InterviewHeader
         interview={interview}
+        question={currentQuestion}
         timeLeft={timeLeft}
         selectedLanguage={selectedLanguage}
         onLanguageChange={setSelectedLanguage}
