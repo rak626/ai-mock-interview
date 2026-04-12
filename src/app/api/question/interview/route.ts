@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "~/server/db";
-import { interviewQuestions, questions } from "~/server/db/schema";
+import { interviewQuestions } from "~/server/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { requireSession, jsonError, jsonSuccess } from "~/lib/api-helpers";
 
@@ -26,5 +26,15 @@ export async function GET(request: Request) {
     },
   });
 
-  return jsonSuccess(iqs);
+  const normalized = iqs.map((iq) => ({
+    ...iq,
+    question: iq.question
+      ? {
+          ...iq.question,
+          interviewerPrompt: iq.question.interviewer_prompt,
+        }
+      : iq.question,
+  }));
+
+  return jsonSuccess(normalized);
 }

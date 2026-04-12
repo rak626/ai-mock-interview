@@ -47,10 +47,12 @@ export function ChatPanel({
                   : 'bg-slate-700 text-white'
               }`}
             >
-              <div className="mb-1 text-xs font-medium opacity-70">
+              <div className="mb-1 text-sm font-medium opacity-80">
                 {msg.role === 'user' ? 'You' : 'AI Interviewer'}
               </div>
-              <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
+              <p className={`whitespace-pre-wrap ${msg.role === 'user' ? 'text-base' : 'text-lg leading-7'}`}>
+                {msg.content}
+              </p>
             </div>
           </div>
         ))}
@@ -58,7 +60,7 @@ export function ChatPanel({
         {isLoading && (
           <div className="mb-4 flex justify-start">
             <div className="max-w-[85%] rounded-2xl bg-slate-700 px-4 py-3">
-              <div className="mb-1 text-xs font-medium opacity-70">AI Interviewer</div>
+              <div className="mb-1 text-sm font-medium opacity-80">AI Interviewer</div>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: '0ms' }} />
                 <div className="h-2 w-2 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: '150ms' }} />

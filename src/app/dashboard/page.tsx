@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { api } from "~/lib/api";
+import { interviewApi } from "~/lib/api/endpoints/interview";
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
@@ -120,27 +121,48 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {interviews.map((interview: unknown) => (
-                <div 
-                  key={(interview as { id: string }).id} 
-                  className="flex items-center justify-between rounded-lg bg-slate-700 p-4"
-                >
-                  <div className="flex-1">
-                    <p className="font-semibold">{(interview as { company: string }).company} - {(interview as { role: string }).role}</p>
-                    <p className="text-sm text-slate-400">
-                      Round {(interview as { round: number }).round} • {(interview as { status: string }).status} • {(interview as { scheduledAt: string | null }).scheduledAt ? new Date((interview as { scheduledAt: string }).scheduledAt).toLocaleDateString() : 'N/A'}
-                    </p>
+              {interviews.map((interview: unknown) => {
+                const id = (interview as { id: string }).id;
+                return (
+                  <div 
+                    key={id} 
+                    className="flex items-center justify-between rounded-lg bg-slate-700 p-4"
+                  >
+                    <div className="flex-1">
+                      <p className="font-semibold">{(interview as { company: string }).company} - {(interview as { role: string }).role}</p>
+                      <p className="text-sm text-slate-400">
+                        Round {(interview as { round: number }).round} • {(interview as { status: string }).status} • {(interview as { scheduledAt: string | null }).scheduledAt ? new Date((interview as { scheduledAt: string }).scheduledAt).toLocaleDateString() : 'N/A'}
+                      </p>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <span className={`rounded px-2 py-1 text-xs font-medium ${
+                        (interview as { status: string }).status === "completed" ? "bg-green-600" :
+                        (interview as { status: string }).status === "in_progress" ? "bg-blue-600" :
+                        (interview as { status: string }).status === "scheduled" ? "bg-yellow-600" : "bg-slate-600"
+                      }`}>
+                        {(interview as { status: string }).status}
+                      </span>
+                      <button
+                        onClick={async () => {
+                          try {
+                            await interviewApi.delete(id);
+                            setInterviews(prev => prev.filter(i => (i as { id: string }).id !== id));
+                          } catch (error) {
+                            console.error('Failed to delete interview:', error);
+                          }
+                        }}
+                        className="rounded p-2 text-slate-400 hover:bg-red-600/20 hover:text-red-400"
+                        title="Delete interview"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
-                  
-                  <span className={`rounded px-2 py-1 text-xs font-medium ${
-                    (interview as { status: string }).status === "completed" ? "bg-green-600" :
-                    (interview as { status: string }).status === "in_progress" ? "bg-blue-600" :
-                    (interview as { status: string }).status === "scheduled" ? "bg-yellow-600" : "bg-slate-600"
-                  }`}>
-                    {(interview as { status: string }).status}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
