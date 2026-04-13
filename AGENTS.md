@@ -113,7 +113,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ## Database Model
 
 Primary Drizzle schema: `src/server/db/schema.ts`  
-Current table prefix in code: `ai_mock_interview_`
+Current table prefix: `ami_`
 
 Core tables:
 - `user`, `account`, `session`, `verification_token` (Auth)
@@ -210,4 +210,3 @@ Default models in provider files:
 
 - This repo currently uses route handlers, not tRPC. Any tRPC references in older docs are stale.
 - `aiApi.generateFeedback()` points to `/api/ai/feedback`, but that route is not currently implemented.
-- Existing migration files and `drizzle.config.ts` table filter use older prefix styles (`ai-mock-interview` / `aimock-interview_*`), while current schema code uses `ai_mock_interview_*`.
